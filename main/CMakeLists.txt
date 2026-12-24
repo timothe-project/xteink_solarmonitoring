@@ -1,0 +1,31 @@
+idf_component_register(
+    SRCS
+        "main.c"
+        "epd.c"
+        "epd_bus.c"
+        "epd_ssd1677.c"
+        "epd_uc.c"
+        "gfx.c"
+        "buttons.c"
+        "power.c"
+        "i2c_bus.c"
+        "battery.c"
+        "rtc.c"
+        "storage.c"
+        "net.c"
+    INCLUDE_DIRS
+        "."
+    REQUIRES
+        esp_wifi
+        esp_netif
+        esp_event
+        mqtt
+        json
+        nvs_flash
+        esp_driver_gpio
+        esp_driver_i2c
+        esp_driver_spi
+        esp_driver_sdmmc
+        fatfs
+        sdmmc
+)

@@ -1,0 +1,12 @@
+# Build
+build/
+sdkconfig
+sdkconfig.old
+dependencies.lock
+managed_components/
+
+# Sauvegardes flash (16 Mo)
+backup/
+
+# Configuration avec secrets : copier depuis main/secrets.example.h
+main/secrets.h

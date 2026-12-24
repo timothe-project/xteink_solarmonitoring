@@ -1,0 +1,11 @@
+# Partition table 16 Mo. Offsets en ordre croissant (exige par gen_esp32part).
+# La partition nvs est DEPLACEE a 0xC90000 : la region 0x9000 (declaree
+# "nvs" dans les tables precedentes) contient le magasin cles/valeurs du
+# firmware usine ; nvs_flash_init l'aurait formatee (effacee).
+# Nom,    Type, SubType, Offset,    Taille
+otadata,  data, ota,     0xE000,   0x2000
+ota_0,    app,  ota_0,   0x10000,  0x640000
+ota_1,    app,  ota_1,   0x650000, 0x640000
+nvs,      data, nvs,     0xC90000, 0x5000
+storage,  data, fat,     0xC95000, 0x350000
+coredump, data, coredump,0xFF0000, 0x10000

@@ -1,0 +1,16 @@
+# Cible Xteink X4 v2 Classic (ESP32-S3, flash 16 Mo)
+CONFIG_IDF_TARGET="esp32s3"
+
+# Flash 16 Mo, partition table custom (voir partitions.csv)
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+
+# Console sur USB-Serial/JTAG intégré de la S3
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+
+# Optimisation taille
+CONFIG_COMPILER_OPT_SIZE=y
+
+# Pile de la tache main : net_init (WiFi + scan + MQTT + NVS) est lourd
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=10240
