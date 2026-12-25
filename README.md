@@ -1,118 +1,81 @@
-# Xteink X4C — firmware alternatif (démo solaire)
+# Xteink X4C alternative firmware — solar thermal monitoring demo
 
-Firmware ESP-IDF pour la liseuse e-paper Xteink X4 v2 Classic :
-monitoring solaire thermique à 5 écrans (températures ballon haut/bas,
-échangeur, toit, vitesse de pompe) alimenté en MQTT, horloge NTP
-(Europe/Paris), batterie, et mise en veille.
+Alternative open firmware (ESP-IDF, C) for the **Xteink X4 v2 Classic**
+e-paper reader (ESP32-S3), turning it into a wall-mounted **solar
+thermal monitoring display**: five full-screen pages with giant
+centered numbers, fed live over MQTT.
 
-## Prérequis
+## Features
 
-- ESP-IDF v5.5.6 installé via EIM (venv : `~/.espressif/tools/python/v5.5.6/venv`)
-- La carte branchée en USB (`/dev/ttyACM0`, USB-Serial/JTAG de la S3)
+- **5 monitoring pages** (navigate with the buttons): tank top
+  temperature, tank bottom temperature, heat exchanger temperature,
+  roof temperature, pump speed (%) — values rendered huge and centered
+  on the 800x480 e-ink panel
+- **Live data over MQTT** — subscribes to the solar panel state topic,
+  parses JSON, keeps a **15-sample sliding average** per metric
+- **NTP clock** (public servers, Europe/Paris timezone, DST-aware),
+  automatically written to the **BM8563 hardware RTC** on first sync
+- **Battery gauge** (CW2017): state of charge, voltage, charging status
+- **microSD** support (SDMMC 1-bit)
+- **Deep sleep / real power off** with the board's power latch,
+  wake-up by power button
 
-## Compilation
+## Hardware support
 
-```sh
-source ~/.espressif/tools/activate_idf_v5.5.6.sh   # à faire dans CHAQUE nouveau shell
-idf.py build
-```
+The X4C ships with one of three e-paper controllers depending on the
+production batch: the driver **auto-detects at boot** (3-byte probe)
+and supports **UC8279** (validated on hardware), **UC8179** and
+**SSD1677**. Display, buttons, power, I2C, SD and WiFi pinouts are
+documented in [`Claude.md`](Claude.md).
 
-## Flasher
+## Getting started
 
-**Important** : la carte se met en veille toute seule après 5 min
-d'inactivité. Quand elle dort, le port USB disparaît. Il faut la
-réveiller avant de flasher :
-
-1. Appuyer sur le bouton **power ~1-2 s** (la carte redémarre et le port
-   `/dev/ttyACM0` réapparaît) ;
-2. Si un `idf.py monitor` tourne, **l'arrêter d'abord** (Ctrl+] dans le
-   moniteur) sinon le flash échoue avec « port busy » ;
-3. Flasher :
-
-```sh
-idf.py -p /dev/ttyACM0 flash
-```
-
-Flash + moniteur série en une commande :
-
-```sh
-idf.py -p /dev/ttyACM0 flash monitor
-```
-
-## Moniteur série
-
-```sh
-idf.py -p /dev/ttyACM0 monitor
-```
-
-- Quitter : `Ctrl+]`
-- Menu : `Ctrl+T` puis `Ctrl+H` (aide), `Ctrl+T` puis `Ctrl+R` (reset de la carte)
-
-## Utilisation sur la carte
-
-| Bouton | Action |
-|---|---|
-| Droite / Bas / Confirm | Écran suivant |
-| Gauche / Haut | Écran précédent |
-| Back bref | Refresh complet de l'écran |
-| Back long (≥1,2 s) | Réglage de l'heure (champs surlignés) |
-| Power court (<1,2 s) | Mise en veille (réveil : power ~1 s) |
-| Power long (≥1,2 s) | Extinction réelle (coupe l'alimentation) |
-
-## Configuration
-
-### Identifiants WiFi / MQTT (fichier non commité)
-
-Les secrets (SSID, mots de passe, broker, topic) vivent dans
-`main/secrets.h`, **ignoré par git**. Un gabarit est fourni :
-
-```sh
-cp main/secrets.example.h main/secrets.h
-# éditer main/secrets.h avec vos valeurs, puis :
-idf.py build && idf.py -p /dev/ttyACM0 flash
-```
-
-Contenu de `secrets.h` : `WIFI_SSID` (sensible à la casse — le SSID
-local est en majuscules), `WIFI_PASS`, `MQTT_URI` (ex.
-`mqtt://broker:1883`), `MQTT_USER`, `MQTT_PASS`, `MQTT_TOPIC`.
-
-### Paramètres non sensibles (menuconfig)
-
-Serveurs NTP et fuseau horaire (TZ POSIX) se règlent via :
-
-```sh
-idf.py menuconfig   # menu « Xteink X4C »
-```
-
-Valeurs stockées dans `sdkconfig` (ignoré par git, régénéré depuis
-`sdkconfig.defaults` + `main/Kconfig.projbuild`).
-
-## Sauvegarde / restauration
-
-Une sauvegarde complète du firmware usine (16 Mo) existe :
-`backup/factory_full_16MB.bin`. Pour restaurer la carte d'origine :
+Full build, flash and configuration instructions are in
+[`Readme_fr.md`](Readme_fr.md) (French):
 
 ```sh
 source ~/.espressif/tools/activate_idf_v5.5.6.sh
-python -m esptool --chip esp32s3 -p /dev/ttyACM0 -b 921600 \
-    write_flash 0x0 backup/factory_full_16MB.bin
+idf.py build
+idf.py -p /dev/ttyACM0 flash monitor
 ```
 
-Pour refaire une sauvegarde :
+Secrets (WiFi credentials, MQTT broker) live in `main/secrets.h`,
+**not committed to git** — copy the template:
 
 ```sh
-python -m esptool --chip esp32s3 -p /dev/ttyACM0 -b 921600 \
-    read_flash 0x0 0x1000000 backup/factory_full_16MB.bin
+cp main/secrets.example.h main/secrets.h   # then fill in your values
 ```
 
-## Problèmes courants
+Non-sensitive settings (NTP servers, timezone) are in
+`idf.py menuconfig` → “Xteink X4C”.
 
-| Symptôme | Cause / solution |
-|---|---|
-| `Could not open /dev/ttyACM0` | Carte en veille : réveiller par power ~1 s, ou moniteur déjà ouvert à arrêter |
-| Flash échoue « port busy » | Arrêter `idf.py monitor` d'abord |
-| Écran reste figé après flash | Vérifier le probe contrôleur dans les logs (`idf.py monitor`) |
-| WiFi ne connecte pas | Vérifier le SSID exact (casse), mot de passe, canal (code pays FR déjà appliqué) |
+## Repository layout
 
-Voir `Claude.md` pour la documentation matérielle complète (brochage,
-contrôleurs d'écran, pièges matériels) et la roadmap du projet.
+```
+main/
+  epd*.c/.h      E-ink drivers: auto-probe + UC8279/UC8179/SSD1677
+  gfx.c/.h       1bpp framebuffer, rectangles, 5x7 font renderer
+  buttons.c/.h   7 GPIO buttons (active-low) with debounce
+  power.c/.h     Power latch, deep sleep, shutdown
+  net.c/.h       WiFi + MQTT + JSON parsing + sliding average + SNTP
+  battery.c/.h   CW2017 fuel gauge
+  rtc.c/.h       BM8563 RTC (PCF8563 compatible)
+  storage.c/.h   microSD (SDMMC 1-bit)
+  main.c         Demo: pages, UI, clock setting, sleep logic
+```
+
+## Documentation
+
+- [`Claude.md`](Claude.md) — complete hardware documentation (pinouts,
+  panel controllers, power/sleep constraints, hardware pitfalls) and
+  project roadmap
+- [`Readme_fr.md`](Readme_fr.md) — build / flash / troubleshoot guide
+  (French)
+
+## License
+
+Personal project — no license granted for now. Hardware findings in
+this repository are derived from community documentation
+([papyrix](https://github.com/bigbag/papyrix-reader),
+[GxEPD2](https://github.com/ZinggJM/GxEPD2)); their code keeps its
+original licenses (see `Claude.md`, sources section).
